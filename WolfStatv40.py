@@ -581,7 +581,7 @@ class UserMetrics(BaseModel):
     last_active: Optional[str] = None
     phone_number_hash: Optional[str] = None
     email_domain: Optional[str] = None
-    linked_social_accounts: Dict[str, str] = Field(default_factory=dict)
+    linked_social_accounts: Dict[str, Optional[str]] = Field(default_factory=dict)
 
     @field_validator("total_messages", "groups_count", "usernames_history", mode="before")
     @classmethod
@@ -716,16 +716,18 @@ class SocialGraphMockConnector(BaseConnector):
         await asyncio.sleep(random.uniform(0.02, 0.06))
         seed = int(hashlib.md5(f"sg:{target}".encode()).hexdigest(), 16) % 10000
         random.seed(seed)
+        linked = {}
+        if random.random() > 0.5:
+            linked["instagram"] = f"insta_{target}"
+        if random.random() > 0.5:
+            linked["twitter"] = f"tw_{target}"
         return {
             "data": {
                 "id": int(target) if target.isdigit() else seed,
                 "username": f"graph_{target}",
                 "is_bot": random.random() > 0.95,
                 "total_groups": random.randint(0, 100),
-                "linked_social_accounts": {
-                    "instagram": f"insta_{target}" if random.random()>0.5 else None,
-                    "twitter": f"tw_{target}" if random.random()>0.5 else None,
-                },
+                "linked_social_accounts": linked,
                 "friends_count": random.randint(10, 5000),
                 "follower_count": random.randint(10, 10000),
             }
@@ -1093,6 +1095,10 @@ class CorrelationEngine:
         fields["total_messages"] = fields.get("total_messages", 0)
         fields["groups_count"] = fields.get("groups_count", 0)
         fields["usernames_history"] = fields.get("usernames_history", 0)
+        if "linked_social_accounts" in fields and isinstance(fields["linked_social_accounts"], dict):
+            fields["linked_social_accounts"] = {
+                k: v for k, v in fields["linked_social_accounts"].items() if v is not None
+            }
         return fields
 
 # ============================================================================
