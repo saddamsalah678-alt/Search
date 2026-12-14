@@ -1,0 +1,6 @@
+httpx
+cryptography
+pydantic
+fastapi
+uvicorn
+python-multipart
